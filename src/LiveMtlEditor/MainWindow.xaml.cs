@@ -34,7 +34,7 @@ public partial class MainWindow : Window
         DiffuseMap.TextChanged += PropertyChanged;
         NormalMap.TextChanged += PropertyChanged;
         BumpMap.TextChanged += PropertyChanged;
-        foreach (var slider in new[] { Roughness, Metallic, Shininess, Opacity })
+        foreach (var slider in new[] { Roughness, Metallic, Shininess, OpacitySlider })
             slider.ValueChanged += (_, _) =>
             {
                 UpdateSliderLabels();
@@ -51,7 +51,7 @@ public partial class MainWindow : Window
         Roughness.Value = Math.Clamp(material.Roughness, 0, 1);
         Metallic.Value = Math.Clamp(material.Metallic, 0, 1);
         Shininess.Value = Math.Clamp(material.Ns, 0, 1000);
-        Opacity.Value = Math.Clamp(material.Opacity, 0, 1);
+        OpacitySlider.Value = Math.Clamp(material.Opacity, 0, 1);
         DiffuseMap.Text = material.DiffuseMap ?? "";
         NormalMap.Text = material.NormalMap ?? "";
         BumpMap.Text = material.BumpMap ?? "";
@@ -67,7 +67,7 @@ public partial class MainWindow : Window
         RoughnessValue.Text = F(Roughness.Value);
         MetallicValue.Text = F(Metallic.Value);
         ShininessValue.Text = F(Shininess.Value);
-        OpacityValue.Text = F(Opacity.Value);
+        OpacityValue.Text = F(OpacitySlider.Value);
     }
 
     private void PropertyChanged(object? sender, TextChangedEventArgs? e)
@@ -78,7 +78,7 @@ public partial class MainWindow : Window
         m.Roughness = Roughness.Value;
         m.Metallic = Metallic.Value;
         m.Ns = Shininess.Value;
-        m.Opacity = Opacity.Value;
+        m.Opacity = OpacitySlider.Value;
         m.DiffuseMap = EmptyToNull(DiffuseMap.Text);
         m.NormalMap = EmptyToNull(NormalMap.Text);
         m.BumpMap = EmptyToNull(BumpMap.Text);
