@@ -219,9 +219,15 @@ public partial class MainWindow : Window
                 textureBaseUrl,
                 fileName = System.IO.Path.GetFileName(path)
             });
+            var initialMaterials = JsonSerializer.Serialize(_vm.Materials.Select(m => new
+            {
+                name = m.Name, diffuse = m.Kd, specular = m.Ks, roughness = m.Roughness,
+                metalness = m.Metallic, shininess = m.Ns, opacity = m.Opacity,
+                diffuseMap = m.DiffuseMap, normalMap = m.NormalMap, bumpMap = m.BumpMap
+            }));
             var showAll = ShowAllMaterialsToggle.IsChecked == true;
             var selectedName = JsonSerializer.Serialize(_vm.SelectedMaterial?.Name);
-            _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.setMaterialView({showAll.ToString().ToLowerInvariant()},{selectedName});window.loadObjData({payload});");
+            _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.loadObjData({payload},{initialMaterials},{showAll.ToString().ToLowerInvariant()},{selectedName});");
         }
         catch (Exception ex)
         {

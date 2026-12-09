@@ -51,6 +51,7 @@ function frameObject(object){
  return true;
 }
 function showStatus(message){document.getElementById('hint').textContent=message;}
+function materialKey(name){return String(name??'').trim().toLocaleLowerCase();}
 
 function toEditableMaterial(source){
  if(source.isMeshStandardMaterial||source.isMeshPhysicalMaterial)return source;
@@ -88,7 +89,7 @@ window.loadObjData=function(data){
    const originals=mats.map(sourceMat=>sourceMat?toEditableMaterial(sourceMat):sourceMat);
    const whites=originals.map(mat=>{
     if(!mat)return mat;
-    materialsByName.set(mat.name,mat);
+    materialsByName.set(materialKey(mat.name),mat);
     const white=mat.clone();
     white.color?.setRGB(1,1,1);
     white.map=null; white.normalMap=null; white.bumpMap=null;
@@ -115,7 +116,7 @@ function applyMaterialView(showAll,name){
   if(!node.isMesh)return;
   const set=materialSetsByMesh.get(node);
   if(!set)return;
-  const selectedKey=String(name??'').trim().toLocaleLowerCase();
+  const selectedKey=materialKey(name);
   const shown=showAll?set.originals:set.originals.map((mat,i)=>!mat?mat:(String(mat.name??'').trim().toLocaleLowerCase()===selectedKey?mat:set.whites[i]));
   node.material=set.isArray?shown:shown[0];
  });
@@ -125,7 +126,7 @@ window.focusMaterial=function(name){applyMaterialView(false,name);};
 window.viewAllMaterials=function(){applyMaterialView(true,null);};
 window.updateMaterial=function(data){
  if(!model)return;
- const mat=materialsByName.get(data.name);
+ const mat=materialsByName.get(materialKey(data.name));
  if(!mat)return;
  if(data.diffuse&&mat.color)mat.color.setRGB(...data.diffuse);
  if(data.specular&&mat.specularColor)mat.specularColor.setRGB(...data.specular);
