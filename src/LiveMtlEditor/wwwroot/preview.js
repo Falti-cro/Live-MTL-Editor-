@@ -25,7 +25,7 @@ const rim=new THREE.DirectionalLight(0xffffff,2);rim.position.set(1,4,-5);scene.
 const grid=new THREE.GridHelper(10,20,0x38414d,0x252b33);grid.position.y=-0.001;scene.add(grid);
 
 let model=null;
-let materialsByName=new Map();
+let materialsByName=new Map(); // material name -> every matching Three.js material instance
 let whiteMaterialsByName=new Map();
 let focusedMaterialName=null;
 let requestedShowAll=false;
@@ -89,7 +89,9 @@ window.loadObjData=function(data,initialMaterials=[],showAll=false,selectedName=
    const originals=mats.map(sourceMat=>sourceMat?toEditableMaterial(sourceMat):sourceMat);
    const whites=originals.map(mat=>{
     if(!mat)return mat;
-    materialsByName.set(materialKey(mat.name),mat);
+    const key=materialKey(mat.name);
+    if(!materialsByName.has(key))materialsByName.set(key,new Set());
+    materialsByName.get(key).add(mat);
     const white=mat.clone();
     white.color?.setRGB(1,1,1);
     white.map=null; white.normalMap=null; white.bumpMap=null;
@@ -127,11 +129,13 @@ window.focusMaterial=function(name){applyMaterialView(false,name);};
 window.viewAllMaterials=function(){applyMaterialView(true,null);};
 window.updateMaterial=function(data){
  if(!model)return;
- const mat=materialsByName.get(materialKey(data.name));
- if(!mat)return;
- if(data.diffuse&&mat.color)mat.color.setRGB(...data.diffuse);
- if(data.specular&&mat.specularColor)mat.specularColor.setRGB(...data.specular);
- if(Number.isFinite(data.roughness))mat.roughness=Math.max(0,Math.min(1,data.roughness));
- if(Number.isFinite(data.metalness))mat.metalness=Math.max(0,Math.min(1,data.metalness));
- if('opacity'in data){mat.opacity=data.opacity;mat.transparent=data.opacity<1;mat.needsUpdate=true;}
+ const instances=materialsByName.get(materialKey(data.name));
+ if(!instances||instances.size===0)return;
+ for(const mat of instances){
+  if(data.diffuse&&mat.color)mat.color.setRGB(...data.diffuse);
+  if(data.specular&&mat.specularColor)mat.specularColor.setRGB(...data.specular);
+  if(Number.isFinite(data.roughness))mat.roughness=Math.max(0,Math.min(1,data.roughness));
+  if(Number.isFinite(data.metalness))mat.metalness=Math.max(0,Math.min(1,data.metalness));
+  if('opacity'in data){mat.opacity=data.opacity;mat.transparent=data.opacity<1;mat.needsUpdate=true;}
+ }
 };

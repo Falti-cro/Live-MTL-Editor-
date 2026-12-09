@@ -12,7 +12,7 @@
                     <TextBlock Text="LIVE" Foreground="{StaticResource Accent}" FontWeight="Bold" FontSize="13" Margin="0,0,8,0"/>
                     <TextBlock Text="MTL EDITOR" FontWeight="SemiBold" FontSize="19"/>
                     <TextBlock Text="  |  Wavefront OBJ / MTL" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="12,1,0,0"/>
-                    <TextBlock Text="  v0.2.8" Foreground="{StaticResource Accent}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,1,0,0"/>
+                    <TextBlock Text="  v0.2.9" Foreground="{StaticResource Accent}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,1,0,0"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="Open OBJ" Command="{Binding OpenModelCommand}"/>
