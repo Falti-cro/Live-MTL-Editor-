@@ -239,7 +239,7 @@ public partial class MainWindow : Window
 
     private static string? FindMtlPath(string objText, string objDirectory)
     {
-        using var reader = new StringReader(objText);
+        using var reader = new System.IO.StringReader(objText);
         string? line;
         while ((line = reader.ReadLine()) is not null)
         {
