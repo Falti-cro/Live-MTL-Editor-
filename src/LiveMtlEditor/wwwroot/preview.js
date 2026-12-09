@@ -1,0 +1,74 @@
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import { OBJLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/OBJLoader.js';
+import { MTLLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/MTLLoader.js';
+
+const canvas=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x101216);
+const camera=new THREE.PerspectiveCamera(42,1,0.01,10000);
+camera.position.set(3,2.2,3.8);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.enableDamping=true;
+controls.target.set(0,0.5,0);
+scene.add(new THREE.HemisphereLight(0xc9dcff,0x35313a,1.35));
+const key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(4,6,5);scene.add(key);
+const fill=new THREE.DirectionalLight(0x9dbbff,1.2);fill.position.set(-5,2,-3);scene.add(fill);
+const rim=new THREE.DirectionalLight(0xffffff,2);rim.position.set(1,4,-5);scene.add(rim);
+const grid=new THREE.GridHelper(10,20,0x38414d,0x252b33);grid.position.y=-0.001;scene.add(grid);
+
+let model=null;
+let selectedMaterialName=null;
+let materialsByName=new Map();
+let modelDirectory='';
+const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
+new ResizeObserver(resize).observe(canvas);
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
+
+function frameObject(object){
+ const box=new THREE.Box3().setFromObject(object);
+ if(box.isEmpty())return;
+ const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
+ const max=Math.max(size.x,size.y,size.z)||1;
+ object.position.sub(center);
+ camera.near=max/1000;camera.far=max*100;camera.position.set(max*1.6,max*1.05,max*1.8);
+ camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.minDistance=max*.15;controls.maxDistance=max*12;
+ grid.scale.setScalar(Math.max(1,max/5));grid.position.y=-size.y/2;
+}
+window.loadObj=async function(path){
+ try{
+  if(model)scene.remove(model);
+  const slash=Math.max(path.lastIndexOf('/'),path.lastIndexOf('\\'));
+  modelDirectory=path.slice(0,slash+1);
+  const file=path.slice(slash+1);
+  const objUrl='file:///'+path.replace(/\\/g,'/');
+  // OBJLoader is used directly. The MTL is loaded relative to the OBJ when its
+  // mtllib file is located beside it; the WPF host separately loads MTL editing data.
+  const manager=new THREE.LoadingManager();
+  manager.setURLModifier(url=>url);
+  const loader=new OBJLoader(manager);
+  loader.load(objUrl,o=>{
+    model=o;scene.add(model);materialsByName.clear();
+    model.traverse(node=>{if(!node.isMesh)return;const arr=Array.isArray(node.material)?node.material:[node.material];for(const m of arr)materialsByName.set(m.name,m);});
+    frameObject(model);
+    document.getElementById('hint').textContent=file+' · Drag to orbit · Scroll to zoom';
+  },undefined,e=>{document.getElementById('hint').textContent='Could not load OBJ: '+e.message;});
+ }catch(e){document.getElementById('hint').textContent='Preview error: '+e.message;}
+};
+window.updateMaterial=function(data){
+ if(!model)return;
+ const mat=materialsByName.get(data.name);
+ if(!mat)return;
+ if(data.diffuse)mat.color.setRGB(...data.diffuse);
+ if(data.specular&&mat.specular)mat.specular.setRGB(...data.specular);
+ if('roughness'in data&&'roughness'in mat)mat.roughness=data.roughness;
+ if('metalness'in data&&'metalness'in mat)mat.metalness=data.metalness;
+ if('opacity'in data){mat.opacity=data.opacity;mat.transparent=data.opacity<1;mat.needsUpdate=true;}
+};
