@@ -1,4 +1,4 @@
-name: Build Live MTL Editor
+name: Build Live MTL Editor v0.2.2
 
 on:
   push:
@@ -13,18 +13,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-
       - name: Restore
         run: dotnet restore LiveMtlEditor.sln
-
       - name: Publish small framework-dependent single-file EXE
         run: dotnet publish src/LiveMtlEditor/LiveMtlEditor.csproj --configuration Release --runtime win-x64 --self-contained false --output artifacts/LiveMtlEditor -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
-
       - name: Upload single EXE
         uses: actions/upload-artifact@v4
         with:
