@@ -34,6 +34,7 @@ public partial class MainWindow : Window
                     LoadModelInPreview(_pendingModelPath);
             };
             Preview.Source = new Uri("https://app.local/index.html");
+            _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.setEnvironmentIntensity({EnvironmentIntensity.Value.ToString(CultureInfo.InvariantCulture)});");
         };
 
         KdR.TextChanged += PropertyChanged;
@@ -45,6 +46,14 @@ public partial class MainWindow : Window
         DiffuseMap.TextChanged += PropertyChanged;
         NormalMap.TextChanged += PropertyChanged;
         BumpMap.TextChanged += PropertyChanged;
+        EnvironmentIntensity.ValueChanged += (_, _) =>
+            {
+                EnvironmentIntensityValue.Text = F(EnvironmentIntensity.Value);
+                if (Preview.CoreWebView2 is not null)
+                    _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.setEnvironmentIntensity({EnvironmentIntensity.Value.ToString(CultureInfo.InvariantCulture)});");
+            };
+        EnvironmentIntensityValue.Text = F(EnvironmentIntensity.Value);
+
         foreach (var slider in new[] { Roughness, Metallic, Shininess, OpacitySlider })
             slider.ValueChanged += (_, _) =>
             {

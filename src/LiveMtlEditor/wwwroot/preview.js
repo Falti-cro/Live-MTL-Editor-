@@ -2,6 +2,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
 import { OBJLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/MTLLoader.js';
+import { RoomEnvironment } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/environments/RoomEnvironment.js';
 
 const canvas=document.getElementById('view');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});
@@ -13,6 +14,11 @@ renderer.toneMappingExposure=1.1;
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x101216);
+const environmentGenerator=new THREE.PMREMGenerator(renderer);
+const studioEnvironment=new RoomEnvironment();
+scene.environment=environmentGenerator.fromScene(studioEnvironment,0.04).texture;
+environmentGenerator.dispose();
+let environmentIntensity=1.35;
 const camera=new THREE.PerspectiveCamera(42,1,0.01,10000);
 camera.position.set(3,2.2,3.8);
 const controls=new OrbitControls(camera,renderer.domElement);
@@ -87,6 +93,7 @@ window.loadObjData=function(data,initialMaterials=[],showAll=false,selectedName=
    if(!node.isMesh)return;
    const mats=Array.isArray(node.material)?node.material:[node.material];
    const originals=mats.map(sourceMat=>sourceMat?toEditableMaterial(sourceMat):sourceMat);
+   originals.forEach(mat=>{if(mat)mat.envMapIntensity=environmentIntensity;});
    const whites=originals.map(mat=>{
     if(!mat)return mat;
     const key=materialKey(mat.name);
@@ -95,7 +102,7 @@ window.loadObjData=function(data,initialMaterials=[],showAll=false,selectedName=
     const white=mat.clone();
     white.color?.setRGB(1,1,1);
     white.map=null; white.normalMap=null; white.bumpMap=null;
-    white.roughness=0.85; white.metalness=0; white.emissive?.setRGB(0,0,0);
+    white.roughness=0.85; white.metalness=0; white.envMapIntensity=environmentIntensity; white.emissive?.setRGB(0,0,0);
     return white;
    });
    materialSetsByMesh.set(node,{originals,whites,isArray:Array.isArray(node.material)});
@@ -127,6 +134,16 @@ function applyMaterialView(showAll,name){
 window.setMaterialView=function(showAll,name){applyMaterialView(!!showAll,name||null);};
 window.focusMaterial=function(name){applyMaterialView(false,name);};
 window.viewAllMaterials=function(){applyMaterialView(true,null);};
+window.setEnvironmentIntensity=function(value){
+ environmentIntensity=Math.max(0,Math.min(3,Number(value)||0));
+ if(!model)return;
+ model.traverse(node=>{
+  if(!node.isMesh)return;
+  const set=materialSetsByMesh.get(node);
+  if(!set)return;
+  for(const mat of [...set.originals,...set.whites])if(mat)mat.envMapIntensity=environmentIntensity;
+ });
+};
 window.updateMaterial=function(data){
  if(!model)return;
  const instances=materialsByName.get(materialKey(data.name));
