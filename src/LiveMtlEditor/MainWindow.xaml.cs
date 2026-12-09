@@ -103,7 +103,7 @@ public partial class MainWindow : Window
     private void LoadModelInPreview(string path)
     {
         _pendingModelPath = path;
-        if (Preview.CoreWebView2 is null || !Preview.CoreWebView2.IsHostObjectAllowed) return;
+        if (Preview.CoreWebView2 is null) return;
 
         var directory = System.IO.Path.GetDirectoryName(path);
         if (string.IsNullOrWhiteSpace(directory) || !System.IO.Directory.Exists(directory)) return;
