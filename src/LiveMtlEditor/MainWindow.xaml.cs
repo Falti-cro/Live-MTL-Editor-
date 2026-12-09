@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using Forms = System.Windows.Forms;
 using LiveMtlEditor.Models;
 using LiveMtlEditor.ViewModels;
 using Microsoft.Web.WebView2.Core;
@@ -69,6 +70,62 @@ public partial class MainWindow : Window
         UpdateSliderLabels();
         _loadingProperties = false;
         _ = SendPreviewMaterial(material);
+        if (Preview.CoreWebView2 is not null)
+        {
+            var nameJson = JsonSerializer.Serialize(material.Name);
+            _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.focusMaterial({nameJson});");
+        }
+    }
+
+    private void ViewAll_Click(object sender, RoutedEventArgs e)
+    {
+        _ = Preview.CoreWebView2?.ExecuteScriptAsync("window.viewAllMaterials();");
+    }
+
+    private void ChooseKdColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.SelectedMaterial is not { } material) return;
+        if (ChooseColor(material.Kd, out var rgb))
+        {
+            _loadingProperties = true;
+            material.Kd = rgb;
+            KdR.Text = F(rgb[0]); KdG.Text = F(rgb[1]); KdB.Text = F(rgb[2]);
+            _loadingProperties = false;
+            _vm.MaterialEdited();
+        }
+    }
+
+    private void ChooseKsColor_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.SelectedMaterial is not { } material) return;
+        if (ChooseColor(material.Ks, out var rgb))
+        {
+            _loadingProperties = true;
+            material.Ks = rgb;
+            KsR.Text = F(rgb[0]); KsG.Text = F(rgb[1]); KsB.Text = F(rgb[2]);
+            _loadingProperties = false;
+            _vm.MaterialEdited();
+        }
+    }
+
+    private static bool ChooseColor(double[] current, out double[] rgb)
+    {
+        using var dialog = new Forms.ColorDialog
+        {
+            FullOpen = true,
+            AnyColor = true,
+            Color = System.Drawing.Color.FromArgb(
+                (int)Math.Round(Math.Clamp(current[0], 0, 1) * 255),
+                (int)Math.Round(Math.Clamp(current[1], 0, 1) * 255),
+                (int)Math.Round(Math.Clamp(current[2], 0, 1) * 255))
+        };
+        if (dialog.ShowDialog() == Forms.DialogResult.OK)
+        {
+            rgb = [dialog.Color.R / 255.0, dialog.Color.G / 255.0, dialog.Color.B / 255.0];
+            return true;
+        }
+        rgb = current;
+        return false;
     }
 
     private static string F(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);

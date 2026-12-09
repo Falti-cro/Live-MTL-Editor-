@@ -26,6 +26,8 @@ const grid=new THREE.GridHelper(10,20,0x38414d,0x252b33);grid.position.y=-0.001;
 
 let model=null;
 let materialsByName=new Map();
+let whiteMaterialsByName=new Map();
+let focusedMaterialName=null;
 let loadSerial=0;
 const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
 new ResizeObserver(resize).observe(canvas);
@@ -67,10 +69,28 @@ window.loadObjData=function(data){
   if(model)scene.remove(model);
   model=object;scene.add(model);
   materialsByName.clear();
+  whiteMaterialsByName.clear();
+  focusedMaterialName=null;
   model.traverse(node=>{
    if(!node.isMesh)return;
    const mats=Array.isArray(node.material)?node.material:[node.material];
-   for(const mat of mats)if(mat)materialsByName.set(mat.name,mat);
+   const originals=mats.map(mat=>{
+    if(!mat)return mat;
+    materialsByName.set(mat.name,mat);
+    if(!whiteMaterialsByName.has(mat.name)){
+     const white=mat.clone();
+     white.color?.setRGB(1,1,1);
+     white.map=null;
+     white.normalMap=null;
+     white.bumpMap=null;
+     white.roughness=0.85;
+     white.metalness=0;
+     white.emissive?.setRGB(0,0,0);
+     whiteMaterialsByName.set(mat.name,white);
+    }
+    return mat;
+   });
+   node.material=Array.isArray(node.material)?originals:originals[0];
   });
   if(!frameObject(model))throw new Error('The OBJ contains no visible geometry.');
   showStatus(hasMtl?'Model and MTL loaded · Drag to orbit · Scroll to zoom':'Model loaded (no MTL found) · Drag to orbit · Scroll to zoom');
@@ -78,6 +98,29 @@ window.loadObjData=function(data){
   console.error(e);
   showStatus('Could not display model: '+(e?.message||e));
  }
+};
+window.focusMaterial=function(name){
+ if(!model)return;
+ focusedMaterialName=name;
+ model.traverse(node=>{
+  if(!node.isMesh)return;
+  const originals=Array.isArray(node.material)?node.material:[node.material];
+  const shown=originals.map(current=>{
+   const original=materialsByName.get(current.name)||current;
+   return current.name===name?original:(whiteMaterialsByName.get(current.name)||original);
+  });
+  node.material=Array.isArray(node.material)?shown:shown[0];
+ });
+};
+window.viewAllMaterials=function(){
+ if(!model)return;
+ focusedMaterialName=null;
+ model.traverse(node=>{
+  if(!node.isMesh)return;
+  const current=Array.isArray(node.material)?node.material:[node.material];
+  const originals=current.map(mat=>materialsByName.get(mat.name)||mat);
+  node.material=Array.isArray(node.material)?originals:originals[0];
+ });
 };
 window.updateMaterial=function(data){
  if(!model)return;
