@@ -239,13 +239,22 @@ public partial class MainWindow : Window
 
     private static string? FindMtlPath(string objText, string objDirectory)
     {
-        foreach (var line in objText.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.None))
+        using var reader = new StringReader(objText);
+        string? line;
+        while ((line = reader.ReadLine()) is not null)
         {
             var trimmed = line.Trim();
-            if (!trimmed.StartsWith("mtllib ", StringComparison.OrdinalIgnoreCase)) continue;
-            var name = trimmed[7..].Trim().Trim('"');
-            if (string.IsNullOrWhiteSpace(name)) return null;
-            return System.IO.Path.GetFullPath(System.IO.Path.Combine(objDirectory, name));
+            if (!trimmed.StartsWith("mtllib", StringComparison.OrdinalIgnoreCase)) continue;
+            if (trimmed.Length == 6 || !char.IsWhiteSpace(trimmed[6])) continue;
+
+            var name = trimmed[6..].Trim().Trim('"');
+            if (string.IsNullOrWhiteSpace(name)) continue;
+
+            var candidate = System.IO.Path.GetFullPath(
+                System.IO.Path.Combine(objDirectory, name));
+
+            if (System.IO.File.Exists(candidate))
+                return candidate;
         }
         return null;
     }
