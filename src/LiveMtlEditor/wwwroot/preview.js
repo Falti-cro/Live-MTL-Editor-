@@ -47,31 +47,23 @@ function frameObject(object){
 }
 function showStatus(message){document.getElementById('hint').textContent=message;}
 
-window.loadObj=async function(objUrl){
+window.loadObjData=function(data){
  const serial=++loadSerial;
- showStatus('Loading model and materials…');
+ showStatus('Parsing model and materials…');
  try{
-  const response=await fetch(objUrl);
-  if(!response.ok)throw new Error('OBJ could not be read (HTTP '+response.status+')');
-  const objText=await response.text();
-  const mtllibLine=objText.split(/\r?\n/).find(line=>/^\s*mtllib\s+/i.test(line));
-  const mtlName=mtllibLine?mtllibLine.replace(/^\s*mtllib\s+/i,'').trim().replace(/^["']|["']$/g,''):null;
-  const baseUrl=objUrl.slice(0,objUrl.lastIndexOf('/')+1);
   let materialCreator=null;
-  if(mtlName){
+  const hasMtl=!!data.mtlText;
+  if(hasMtl){
    try{
-    materialCreator=await new Promise((resolve,reject)=>{
-     const loader=new MTLLoader();
-     loader.setPath(baseUrl);
-     loader.load(mtlName,resolve,undefined,reject);
-    });
+    const loader=new MTLLoader();
+    materialCreator=loader.parse(data.mtlText,data.textureBaseUrl||'');
     materialCreator.preload();
-   }catch(e){console.warn('MTL load failed:',e);showStatus('MTL not found or invalid – loading OBJ with fallback materials…');}
+   }catch(e){console.error('MTL parse failed:',e);showStatus('MTL could not be parsed – displaying OBJ with fallback materials…');}
   }
   if(serial!==loadSerial)return;
   const loader=new OBJLoader();
   if(materialCreator)loader.setMaterials(materialCreator);
-  const object=loader.parse(objText);
+  const object=loader.parse(data.objText);
   if(model)scene.remove(model);
   model=object;scene.add(model);
   materialsByName.clear();
@@ -81,7 +73,7 @@ window.loadObj=async function(objUrl){
    for(const mat of mats)if(mat)materialsByName.set(mat.name,mat);
   });
   if(!frameObject(model))throw new Error('The OBJ contains no visible geometry.');
-  showStatus(mtlName?(materialCreator?'Model and MTL loaded · Drag to orbit · Scroll to zoom':'Model loaded without MTL · Drag to orbit · Scroll to zoom'):'Model loaded (no mtllib reference) · Drag to orbit · Scroll to zoom');
+  showStatus(hasMtl?'Model and MTL loaded · Drag to orbit · Scroll to zoom':'Model loaded (no MTL found) · Drag to orbit · Scroll to zoom');
  }catch(e){
   console.error(e);
   showStatus('Could not display model: '+(e?.message||e));

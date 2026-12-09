@@ -115,10 +115,54 @@ public partial class MainWindow : Window
             _mappedModelDirectory = directory;
         }
 
-        var fileName = System.IO.Path.GetFileName(path);
-        var url = "https://model.local/" + Uri.EscapeDataString(fileName);
-        var safe = JsonSerializer.Serialize(url);
-        _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.loadObj({safe});");
+        try
+        {
+            var objText = System.IO.File.ReadAllText(path);
+            var mtlPath = FindMtlPath(objText, directory);
+            string? mtlText = null;
+            var textureBaseUrl = "https://model.local/";
+            if (mtlPath is not null && System.IO.File.Exists(mtlPath))
+            {
+                mtlText = System.IO.File.ReadAllText(mtlPath);
+                var mtlDirectory = System.IO.Path.GetDirectoryName(mtlPath);
+                if (!string.IsNullOrWhiteSpace(mtlDirectory) &&
+                    !string.Equals(mtlDirectory, directory, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { Preview.CoreWebView2.ClearVirtualHostNameToFolderMapping("mtl.local"); } catch { }
+                    Preview.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                        "mtl.local", mtlDirectory, CoreWebView2HostResourceAccessKind.Allow);
+                    textureBaseUrl = "https://mtl.local/";
+                }
+            }
+
+            var payload = JsonSerializer.Serialize(new
+            {
+                objText,
+                mtlText,
+                textureBaseUrl,
+                fileName = System.IO.Path.GetFileName(path)
+            });
+            _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.loadObjData({payload});");
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"Could not read the OBJ/MTL files.\\n\\n{ex.Message}",
+                "Live MTL Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+
+    private static string? FindMtlPath(string objText, string objDirectory)
+    {
+        foreach (var line in objText.Split(new[] { "\\r\\n", "\\n" }, StringSplitOptions.None))
+        {
+            var trimmed = line.Trim();
+            if (!trimmed.StartsWith("mtllib ", StringComparison.OrdinalIgnoreCase)) continue;
+            var name = trimmed[7..].Trim().Trim('"');
+            if (string.IsNullOrWhiteSpace(name)) return null;
+            return System.IO.Path.GetFullPath(System.IO.Path.Combine(objDirectory, name));
+        }
+        return null;
     }
 
     private async Task SendPreviewMaterial(MtlMaterial m)
