@@ -12,6 +12,7 @@
                     <TextBlock Text="LIVE" Foreground="{StaticResource Accent}" FontWeight="Bold" FontSize="13" Margin="0,0,8,0"/>
                     <TextBlock Text="MTL EDITOR" FontWeight="SemiBold" FontSize="19"/>
                     <TextBlock Text="  |  Wavefront OBJ / MTL" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="12,1,0,0"/>
+                    <TextBlock Text="  v0.2.2" Foreground="{StaticResource Accent}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,1,0,0"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="Open OBJ" Command="{Binding OpenModelCommand}"/>
@@ -72,10 +73,12 @@
                         <TextBlock Text="MATERIAL PROPERTIES" FontWeight="Bold" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,0,0,18"/>
                         <TextBlock Text="Material name" Foreground="{StaticResource TextMuted}" FontSize="11"/>
                         <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="0,5,0,16" Padding="7" Background="#15181D" Foreground="White" BorderBrush="#454D59"/>
-                        <DockPanel Margin="0,0,0,3">
-                            <TextBlock Text="Diffuse color (Kd – diffuse reflection)" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="Choose color…" Click="ChooseKdColor_Click" Padding="8,4" Margin="2,0"/><Button Content="Copy Color" Click="CopyKdColor_Click" Padding="8,4" Margin="2,0"/><Button Content="Paste Color" Click="PasteKdColor_Click" Padding="8,4" Margin="2,0"/></StackPanel>
-                        </DockPanel>
+                        <TextBlock Text="Diffuse color (Kd – diffuse reflection)" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <UniformGrid Columns="3" Margin="0,6,0,2">
+                            <Button Content="Choose color…" Click="ChooseKdColor_Click" Padding="5,5" Margin="0,0,3,0"/>
+                            <Button Content="Copy Color" Click="CopyKdColor_Click" Padding="5,5" Margin="2,0"/>
+                            <Button Content="Paste Color" Click="PasteKdColor_Click" Padding="5,5" Margin="3,0,0,0"/>
+                        </UniformGrid>
                         <StackPanel Orientation="Horizontal" Margin="0,7,0,14">
                             <TextBlock Text="R" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,5,0"/>
                             <TextBox x:Name="KdR" Width="55" Padding="5" Margin="0,0,8,0" Text="0.8"/>
@@ -90,10 +93,12 @@
                         <TextBlock Text="Metallic" FontWeight="SemiBold"/>
                         <Slider x:Name="Metallic" Minimum="0" Maximum="1" Value="0" Margin="0,6,0,2"/>
                         <TextBlock x:Name="MetallicValue" Text="0.00" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" Margin="0,0,0,14"/>
-                        <DockPanel Margin="0,0,0,3">
-                            <TextBlock Text="Specular color (Ks – specular reflection)" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="Choose color…" Click="ChooseKsColor_Click" Padding="8,4" Margin="2,0"/><Button Content="Copy Color" Click="CopyKsColor_Click" Padding="8,4" Margin="2,0"/><Button Content="Paste Color" Click="PasteKsColor_Click" Padding="8,4" Margin="2,0"/></StackPanel>
-                        </DockPanel>
+                        <TextBlock Text="Specular color (Ks – specular reflection)" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                        <UniformGrid Columns="3" Margin="0,6,0,2">
+                            <Button Content="Choose color…" Click="ChooseKsColor_Click" Padding="5,5" Margin="0,0,3,0"/>
+                            <Button Content="Copy Color" Click="CopyKsColor_Click" Padding="5,5" Margin="2,0"/>
+                            <Button Content="Paste Color" Click="PasteKsColor_Click" Padding="5,5" Margin="3,0,0,0"/>
+                        </UniformGrid>
                         <StackPanel Orientation="Horizontal" Margin="0,7,0,14">
                             <TextBlock Text="R" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="0,0,5,0"/>
                             <TextBox x:Name="KsR" Width="55" Padding="5" Margin="0,0,8,0" Text="0.04"/>
