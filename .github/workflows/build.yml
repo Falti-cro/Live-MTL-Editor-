@@ -13,11 +13,22 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
+
       - name: Restore
         run: dotnet restore LiveMtlEditor.sln
-      - name: Build
-        run: dotnet build LiveMtlEditor.sln --configuration Release --no-restore
+
+      - name: Publish Windows x64 application
+        run: dotnet publish src/LiveMtlEditor/LiveMtlEditor.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/LiveMtlEditor
+
+      - name: Upload Windows x64 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiveMtlEditor-win-x64
+          path: artifacts/LiveMtlEditor/**
+          if-no-files-found: error
+          compression-level: 6
