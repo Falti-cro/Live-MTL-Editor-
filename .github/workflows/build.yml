@@ -22,13 +22,13 @@ jobs:
       - name: Restore
         run: dotnet restore LiveMtlEditor.sln
 
-      - name: Publish Windows x64 application
-        run: dotnet publish src/LiveMtlEditor/LiveMtlEditor.csproj --configuration Release --runtime win-x64 --self-contained true --output artifacts/LiveMtlEditor
+      - name: Publish small framework-dependent single-file EXE
+        run: dotnet publish src/LiveMtlEditor/LiveMtlEditor.csproj --configuration Release --runtime win-x64 --self-contained false --output artifacts/LiveMtlEditor -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:IncludeAllContentForSelfExtract=true -p:DebugType=None -p:DebugSymbols=false
 
-      - name: Upload Windows x64 artifact
+      - name: Upload single EXE
         uses: actions/upload-artifact@v4
         with:
-          name: LiveMtlEditor-win-x64
-          path: artifacts/LiveMtlEditor/**
+          name: LiveMtlEditor-win-x64-single-exe
+          path: artifacts/LiveMtlEditor/LiveMtlEditor.exe
           if-no-files-found: error
-          compression-level: 6
+          compression-level: 9
