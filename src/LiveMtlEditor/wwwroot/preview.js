@@ -49,6 +49,13 @@ function frameObject(object){
 }
 function showStatus(message){document.getElementById('hint').textContent=message;}
 
+function toEditableMaterial(source){
+ if(source.isMeshStandardMaterial||source.isMeshPhysicalMaterial)return source;
+ const ns=Number.isFinite(source.shininess)?source.shininess:32;
+ const roughness=Math.max(0.04,Math.min(1,Math.sqrt(2/(ns+2))));
+ return new THREE.MeshPhysicalMaterial({name:source.name,color:source.color?.clone()||new THREE.Color(0xffffff),map:source.map||null,alphaMap:source.alphaMap||null,aoMap:source.aoMap||null,emissive:source.emissive?.clone()||new THREE.Color(0),emissiveMap:source.emissiveMap||null,normalMap:source.normalMap||null,normalScale:source.normalScale?.clone(),bumpMap:source.bumpMap||null,bumpScale:source.bumpScale,displacementMap:source.displacementMap||null,displacementScale:source.displacementScale,specularColor:source.specular?.clone()||new THREE.Color(0x111111),specularIntensity:1,roughness,metalness:0,transparent:source.transparent,opacity:source.opacity,side:source.side,vertexColors:source.vertexColors,wireframe:source.wireframe,flatShading:source.flatShading,depthWrite:source.depthWrite,depthTest:source.depthTest});
+}
+
 window.loadObjData=function(data){
  const serial=++loadSerial;
  showStatus('Parsing model and materials…');
@@ -74,8 +81,9 @@ window.loadObjData=function(data){
   model.traverse(node=>{
    if(!node.isMesh)return;
    const mats=Array.isArray(node.material)?node.material:[node.material];
-   const originals=mats.map(mat=>{
-    if(!mat)return mat;
+   const originals=mats.map(sourceMat=>{
+    if(!sourceMat)return sourceMat;
+    const mat=toEditableMaterial(sourceMat);
     materialsByName.set(mat.name,mat);
     if(!whiteMaterialsByName.has(mat.name)){
      const white=mat.clone();
@@ -127,8 +135,8 @@ window.updateMaterial=function(data){
  const mat=materialsByName.get(data.name);
  if(!mat)return;
  if(data.diffuse&&mat.color)mat.color.setRGB(...data.diffuse);
- if(data.specular&&mat.specular)mat.specular.setRGB(...data.specular);
- if('roughness'in data&&'roughness'in mat)mat.roughness=data.roughness;
- if('metalness'in data&&'metalness'in mat)mat.metalness=data.metalness;
+ if(data.specular&&mat.specularColor)mat.specularColor.setRGB(...data.specular);
+ if(Number.isFinite(data.roughness))mat.roughness=Math.max(0,Math.min(1,data.roughness));
+ if(Number.isFinite(data.metalness))mat.metalness=Math.max(0,Math.min(1,data.metalness));
  if('opacity'in data){mat.opacity=data.opacity;mat.transparent=data.opacity<1;mat.needsUpdate=true;}
 };

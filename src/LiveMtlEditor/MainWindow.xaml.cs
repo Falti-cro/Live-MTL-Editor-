@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using Forms = System.Windows.Forms;
 using LiveMtlEditor.Models;
 using LiveMtlEditor.ViewModels;
 using Microsoft.Web.WebView2.Core;
@@ -70,16 +69,22 @@ public partial class MainWindow : Window
         UpdateSliderLabels();
         _loadingProperties = false;
         _ = SendPreviewMaterial(material);
-        if (Preview.CoreWebView2 is not null)
+        if (Preview.CoreWebView2 is not null && ShowAllMaterialsToggle.IsChecked != true)
         {
             var nameJson = JsonSerializer.Serialize(material.Name);
             _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.focusMaterial({nameJson});");
         }
     }
 
-    private void ViewAll_Click(object sender, RoutedEventArgs e)
+    private void ShowAllMaterials_Checked(object sender, RoutedEventArgs e)
     {
         _ = Preview.CoreWebView2?.ExecuteScriptAsync("window.viewAllMaterials();");
+    }
+
+    private void ShowAllMaterials_Unchecked(object sender, RoutedEventArgs e)
+    {
+        if (_vm.SelectedMaterial is { } selected)
+            _ = Preview.CoreWebView2?.ExecuteScriptAsync($"window.focusMaterial({JsonSerializer.Serialize(selected.Name)});");
     }
 
     private void ChooseKdColor_Click(object sender, RoutedEventArgs e)
@@ -108,25 +113,43 @@ public partial class MainWindow : Window
         }
     }
 
-    private static bool ChooseColor(double[] current, out double[] rgb)
+    private bool ChooseColor(double[] current, out double[] rgb)
     {
-        using var dialog = new Forms.ColorDialog
-        {
-            FullOpen = true,
-            AnyColor = true,
-            Color = System.Drawing.Color.FromArgb(
-                (int)Math.Round(Math.Clamp(current[0], 0, 1) * 255),
-                (int)Math.Round(Math.Clamp(current[1], 0, 1) * 255),
-                (int)Math.Round(Math.Clamp(current[2], 0, 1) * 255))
-        };
-        if (dialog.ShowDialog() == Forms.DialogResult.OK)
-        {
-            rgb = [dialog.Color.R / 255.0, dialog.Color.G / 255.0, dialog.Color.B / 255.0];
-            return true;
-        }
-        rgb = current;
-        return false;
+        var dialog = new PrecisionColorPickerWindow(current) { Owner = this };
+        if (dialog.ShowDialog() == true) { rgb = dialog.SelectedRgb; return true; }
+        rgb = current; return false;
     }
+
+    private void CopyKdColor_Click(object sender, RoutedEventArgs e) => CopyColor(_vm.SelectedMaterial?.Kd);
+    private void CopyKsColor_Click(object sender, RoutedEventArgs e) => CopyColor(_vm.SelectedMaterial?.Ks);
+    private void PasteKdColor_Click(object sender, RoutedEventArgs e) => PasteColor(true);
+    private void PasteKsColor_Click(object sender, RoutedEventArgs e) => PasteColor(false);
+
+    private static void CopyColor(double[]? rgb)
+    {
+        if (rgb is null || rgb.Length < 3) return;
+        Clipboard.SetText($"#{ToByte(rgb[0]):X2}{ToByte(rgb[1]):X2}{ToByte(rgb[2]):X2}");
+    }
+
+    private void PasteColor(bool diffuse)
+    {
+        if (_vm.SelectedMaterial is not { } material) return;
+        try
+        {
+            var value = Clipboard.GetText().Trim().TrimStart((char)35);
+            if (value.Length == 3) value = string.Concat(value.Select(c => new string(c, 2)));
+            if (value.Length != 6 || !uint.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var hex))
+                throw new FormatException("Clipboard must contain #RRGGBB or #RGB.");
+            var rgb = new[] { ((hex >> 16) & 255) / 255.0, ((hex >> 8) & 255) / 255.0, (hex & 255) / 255.0 };
+            _loadingProperties = true;
+            if (diffuse) { material.Kd = rgb; KdR.Text = F(rgb[0]); KdG.Text = F(rgb[1]); KdB.Text = F(rgb[2]); }
+            else { material.Ks = rgb; KsR.Text = F(rgb[0]); KsG.Text = F(rgb[1]); KsB.Text = F(rgb[2]); }
+            _loadingProperties = false; _vm.MaterialEdited();
+        }
+        catch (Exception ex) { _loadingProperties = false; System.Windows.MessageBox.Show(ex.Message, "Invalid clipboard color", MessageBoxButton.OK, MessageBoxImage.Warning); }
+    }
+
+    private static int ToByte(double value) => (int)Math.Round(Math.Clamp(value, 0, 1) * 255);
 
     private static string F(double value) => value.ToString("0.###", CultureInfo.InvariantCulture);
 
@@ -232,6 +255,7 @@ public partial class MainWindow : Window
             specular = m.Ks,
             roughness = m.Roughness,
             metalness = m.Metallic,
+            shininess = m.Ns,
             opacity = m.Opacity,
             diffuseMap = m.DiffuseMap,
             normalMap = m.NormalMap,
