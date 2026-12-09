@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
+using System.IO;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Input;
@@ -58,7 +59,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         _objPath = dialog.FileName;
         OnPropertyChanged(nameof(ModelName));
         var mtl = FindMtlReference(_objPath);
-        if (mtl is not null && File.Exists(mtl)) LoadMtl(mtl);
+        if (!string.IsNullOrWhiteSpace(mtl) && File.Exists(mtl)) LoadMtl(mtl);
         ModelOpened?.Invoke(_objPath);
     }
 
