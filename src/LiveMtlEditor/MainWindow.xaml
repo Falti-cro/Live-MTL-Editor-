@@ -99,7 +99,7 @@
                         <Slider x:Name="Shininess" Minimum="0" Maximum="1000" Value="32" Margin="0,6,0,2"/>
                         <TextBlock x:Name="ShininessValue" Text="32" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" Margin="0,0,0,14"/>
                         <TextBlock Text="Opacity" FontWeight="SemiBold"/>
-                        <Slider x:Name="Opacity" Minimum="0" Maximum="1" Value="1" Margin="0,6,0,2"/>
+                        <Slider x:Name="OpacitySlider" Minimum="0" Maximum="1" Value="1" Margin="0,6,0,2"/>
                         <TextBlock x:Name="OpacityValue" Text="1.00" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" Margin="0,0,0,14"/>
                         <TextBlock Text="Diffuse texture (map_Kd)" FontWeight="SemiBold"/>
                         <TextBox x:Name="DiffuseMap" Margin="0,6,0,14" Padding="7" Background="#15181D" Foreground="White" BorderBrush="#454D59"/>
