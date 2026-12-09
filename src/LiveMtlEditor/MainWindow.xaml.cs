@@ -2,9 +2,9 @@ using System.Globalization;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using LiveMtlEditor.Models;
 using LiveMtlEditor.ViewModels;
+using Microsoft.Web.WebView2.Core;
 
 namespace LiveMtlEditor;
 
@@ -12,6 +12,8 @@ public partial class MainWindow : Window
 {
     private readonly MainViewModel _vm = new();
     private bool _loadingProperties;
+    private string? _pendingModelPath;
+    private string? _mappedModelDirectory;
 
     public MainWindow()
     {
@@ -19,10 +21,19 @@ public partial class MainWindow : Window
         DataContext = _vm;
         _vm.ModelOpened += LoadModelInPreview;
         _vm.PreviewChanged += MaterialSelectionChanged;
+
         Loaded += async (_, _) =>
         {
             await Preview.EnsureCoreWebView2Async();
-            Preview.Source = new Uri(System.IO.Path.Combine(AppContext.BaseDirectory, "wwwroot", "index.html"));
+            var webRoot = System.IO.Path.Combine(AppContext.BaseDirectory, "wwwroot");
+            Preview.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                "app.local", webRoot, CoreWebView2HostResourceAccessKind.Allow);
+            Preview.CoreWebView2.NavigationCompleted += (_, _) =>
+            {
+                if (!string.IsNullOrWhiteSpace(_pendingModelPath))
+                    LoadModelInPreview(_pendingModelPath);
+            };
+            Preview.Source = new Uri("https://app.local/index.html");
         };
 
         KdR.TextChanged += PropertyChanged;
@@ -91,8 +102,23 @@ public partial class MainWindow : Window
 
     private void LoadModelInPreview(string path)
     {
-        var safe = JsonSerializer.Serialize(path);
-        _ = Preview.CoreWebView2?.ExecuteScriptAsync($"window.loadObj({safe});");
+        _pendingModelPath = path;
+        if (Preview.CoreWebView2 is null || !Preview.CoreWebView2.IsHostObjectAllowed) return;
+
+        var directory = System.IO.Path.GetDirectoryName(path);
+        if (string.IsNullOrWhiteSpace(directory) || !System.IO.Directory.Exists(directory)) return;
+        if (!string.Equals(_mappedModelDirectory, directory, StringComparison.OrdinalIgnoreCase))
+        {
+            try { Preview.CoreWebView2.ClearVirtualHostNameToFolderMapping("model.local"); } catch { }
+            Preview.CoreWebView2.SetVirtualHostNameToFolderMapping(
+                "model.local", directory, CoreWebView2HostResourceAccessKind.Allow);
+            _mappedModelDirectory = directory;
+        }
+
+        var fileName = System.IO.Path.GetFileName(path);
+        var url = "https://model.local/" + Uri.EscapeDataString(fileName);
+        var safe = JsonSerializer.Serialize(url);
+        _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.loadObj({safe});");
     }
 
     private async Task SendPreviewMaterial(MtlMaterial m)

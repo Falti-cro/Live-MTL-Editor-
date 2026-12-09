@@ -25,48 +25,73 @@ const rim=new THREE.DirectionalLight(0xffffff,2);rim.position.set(1,4,-5);scene.
 const grid=new THREE.GridHelper(10,20,0x38414d,0x252b33);grid.position.y=-0.001;scene.add(grid);
 
 let model=null;
-let selectedMaterialName=null;
 let materialsByName=new Map();
-let modelDirectory='';
+let loadSerial=0;
 const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
 new ResizeObserver(resize).observe(canvas);
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera);}animate();
 
 function frameObject(object){
  const box=new THREE.Box3().setFromObject(object);
- if(box.isEmpty())return;
+ if(box.isEmpty())return false;
  const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
  const max=Math.max(size.x,size.y,size.z)||1;
  object.position.sub(center);
- camera.near=max/1000;camera.far=max*100;camera.position.set(max*1.6,max*1.05,max*1.8);
- camera.updateProjectionMatrix();controls.target.set(0,0,0);controls.minDistance=max*.15;controls.maxDistance=max*12;
+ camera.near=max/1000;camera.far=max*100;
+ camera.position.set(max*1.6,max*1.05,max*1.8);
+ camera.updateProjectionMatrix();
+ controls.target.set(0,0,0);controls.minDistance=max*.15;controls.maxDistance=max*12;
  grid.scale.setScalar(Math.max(1,max/5));grid.position.y=-size.y/2;
+ controls.update();
+ return true;
 }
-window.loadObj=async function(path){
+function showStatus(message){document.getElementById('hint').textContent=message;}
+
+window.loadObj=async function(objUrl){
+ const serial=++loadSerial;
+ showStatus('Loading model and materials…');
  try{
+  const response=await fetch(objUrl);
+  if(!response.ok)throw new Error('OBJ could not be read (HTTP '+response.status+')');
+  const objText=await response.text();
+  const mtllibLine=objText.split(/\r?\n/).find(line=>/^\s*mtllib\s+/i.test(line));
+  const mtlName=mtllibLine?mtllibLine.replace(/^\s*mtllib\s+/i,'').trim().replace(/^["']|["']$/g,''):null;
+  const baseUrl=objUrl.slice(0,objUrl.lastIndexOf('/')+1);
+  let materialCreator=null;
+  if(mtlName){
+   try{
+    materialCreator=await new Promise((resolve,reject)=>{
+     const loader=new MTLLoader();
+     loader.setPath(baseUrl);
+     loader.load(mtlName,resolve,undefined,reject);
+    });
+    materialCreator.preload();
+   }catch(e){console.warn('MTL load failed:',e);showStatus('MTL not found or invalid – loading OBJ with fallback materials…');}
+  }
+  if(serial!==loadSerial)return;
+  const loader=new OBJLoader();
+  if(materialCreator)loader.setMaterials(materialCreator);
+  const object=loader.parse(objText);
   if(model)scene.remove(model);
-  const slash=Math.max(path.lastIndexOf('/'),path.lastIndexOf('\\'));
-  modelDirectory=path.slice(0,slash+1);
-  const file=path.slice(slash+1);
-  const objUrl='file:///'+path.replace(/\\/g,'/');
-  // OBJLoader is used directly. The MTL is loaded relative to the OBJ when its
-  // mtllib file is located beside it; the WPF host separately loads MTL editing data.
-  const manager=new THREE.LoadingManager();
-  manager.setURLModifier(url=>url);
-  const loader=new OBJLoader(manager);
-  loader.load(objUrl,o=>{
-    model=o;scene.add(model);materialsByName.clear();
-    model.traverse(node=>{if(!node.isMesh)return;const arr=Array.isArray(node.material)?node.material:[node.material];for(const m of arr)materialsByName.set(m.name,m);});
-    frameObject(model);
-    document.getElementById('hint').textContent=file+' · Drag to orbit · Scroll to zoom';
-  },undefined,e=>{document.getElementById('hint').textContent='Could not load OBJ: '+e.message;});
- }catch(e){document.getElementById('hint').textContent='Preview error: '+e.message;}
+  model=object;scene.add(model);
+  materialsByName.clear();
+  model.traverse(node=>{
+   if(!node.isMesh)return;
+   const mats=Array.isArray(node.material)?node.material:[node.material];
+   for(const mat of mats)if(mat)materialsByName.set(mat.name,mat);
+  });
+  if(!frameObject(model))throw new Error('The OBJ contains no visible geometry.');
+  showStatus(mtlName?(materialCreator?'Model and MTL loaded · Drag to orbit · Scroll to zoom':'Model loaded without MTL · Drag to orbit · Scroll to zoom'):'Model loaded (no mtllib reference) · Drag to orbit · Scroll to zoom');
+ }catch(e){
+  console.error(e);
+  showStatus('Could not display model: '+(e?.message||e));
+ }
 };
 window.updateMaterial=function(data){
  if(!model)return;
  const mat=materialsByName.get(data.name);
  if(!mat)return;
- if(data.diffuse)mat.color.setRGB(...data.diffuse);
+ if(data.diffuse&&mat.color)mat.color.setRGB(...data.diffuse);
  if(data.specular&&mat.specular)mat.specular.setRGB(...data.specular);
  if('roughness'in data&&'roughness'in mat)mat.roughness=data.roughness;
  if('metalness'in data&&'metalness'in mat)mat.metalness=data.metalness;
