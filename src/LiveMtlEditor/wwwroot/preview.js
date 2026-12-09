@@ -60,7 +60,7 @@ function toEditableMaterial(source){
  return new THREE.MeshPhysicalMaterial({name:source.name,color:source.color?.clone()||new THREE.Color(0xffffff),map:source.map||null,alphaMap:source.alphaMap||null,aoMap:source.aoMap||null,emissive:source.emissive?.clone()||new THREE.Color(0),emissiveMap:source.emissiveMap||null,normalMap:source.normalMap||null,normalScale:source.normalScale?.clone(),bumpMap:source.bumpMap||null,bumpScale:source.bumpScale,displacementMap:source.displacementMap||null,displacementScale:source.displacementScale,specularColor:source.specular?.clone()||new THREE.Color(0x111111),specularIntensity:1,roughness,metalness:0,transparent:source.transparent,opacity:source.opacity,side:source.side,vertexColors:source.vertexColors,wireframe:source.wireframe,flatShading:source.flatShading,depthWrite:source.depthWrite,depthTest:source.depthTest});
 }
 
-window.loadObjData=function(data){
+window.loadObjData=function(data,initialMaterials=[],showAll=false,selectedName=null){
  const serial=++loadSerial;
  showStatus('Parsing model and materials…');
  try{
@@ -100,7 +100,8 @@ window.loadObjData=function(data){
    node.material=Array.isArray(node.material)?originals:originals[0];
   });
   if(!frameObject(model))throw new Error('The OBJ contains no visible geometry.');
-  applyMaterialView(requestedShowAll,requestedMaterialName);
+  for(const materialData of initialMaterials) window.updateMaterial(materialData);
+  applyMaterialView(showAll,selectedName);
   showStatus(hasMtl?'Model and MTL loaded · Drag to orbit · Scroll to zoom':'Model loaded (no MTL found) · Drag to orbit · Scroll to zoom');
  }catch(e){
   console.error(e);
