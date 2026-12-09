@@ -203,7 +203,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Could not read the OBJ/MTL files.\\n\\n{ex.Message}",
+            System.Windows.MessageBox.Show($"Could not read the OBJ/MTL files.\\n\\n{ex.Message}",
                 "Live MTL Editor", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }

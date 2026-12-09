@@ -54,7 +54,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void OpenModel()
     {
-        var dialog = new OpenFileDialog { Filter = "Wavefront OBJ (*.obj)|*.obj", Title = "Open 3D model" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Wavefront OBJ (*.obj)|*.obj", Title = "Open 3D model" };
         if (dialog.ShowDialog() != true) return;
         _objPath = dialog.FileName;
         OnPropertyChanged(nameof(ModelName));
@@ -81,7 +81,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
     private void OpenMtl()
     {
-        var dialog = new OpenFileDialog { Filter = "Material Library (*.mtl)|*.mtl", Title = "Open material library" };
+        var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "Material Library (*.mtl)|*.mtl", Title = "Open material library" };
         if (dialog.ShowDialog() == true) LoadMtl(dialog.FileName);
     }
 
@@ -99,7 +99,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Could not read the MTL file.\n\n{ex.Message}", "Live MTL Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show($"Could not read the MTL file.\n\n{ex.Message}", "Live MTL Editor", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -114,7 +114,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"Could not save the MTL file.\n\n{ex.Message}", "Live MTL Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            System.Windows.MessageBox.Show($"Could not save the MTL file.\n\n{ex.Message}", "Live MTL Editor", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
