@@ -28,6 +28,7 @@ let model=null;
 let materialsByName=new Map();
 let whiteMaterialsByName=new Map();
 let focusedMaterialName=null;
+let materialSetsByMesh=new WeakMap();
 let loadSerial=0;
 const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
 new ResizeObserver(resize).observe(canvas);
@@ -77,27 +78,22 @@ window.loadObjData=function(data){
   model=object;scene.add(model);
   materialsByName.clear();
   whiteMaterialsByName.clear();
+  materialSetsByMesh=new WeakMap();
   focusedMaterialName=null;
   model.traverse(node=>{
    if(!node.isMesh)return;
    const mats=Array.isArray(node.material)?node.material:[node.material];
-   const originals=mats.map(sourceMat=>{
-    if(!sourceMat)return sourceMat;
-    const mat=toEditableMaterial(sourceMat);
+   const originals=mats.map(sourceMat=>sourceMat?toEditableMaterial(sourceMat):sourceMat);
+   const whites=originals.map(mat=>{
+    if(!mat)return mat;
     materialsByName.set(mat.name,mat);
-    if(!whiteMaterialsByName.has(mat.name)){
-     const white=mat.clone();
-     white.color?.setRGB(1,1,1);
-     white.map=null;
-     white.normalMap=null;
-     white.bumpMap=null;
-     white.roughness=0.85;
-     white.metalness=0;
-     white.emissive?.setRGB(0,0,0);
-     whiteMaterialsByName.set(mat.name,white);
-    }
-    return mat;
+    const white=mat.clone();
+    white.color?.setRGB(1,1,1);
+    white.map=null; white.normalMap=null; white.bumpMap=null;
+    white.roughness=0.85; white.metalness=0; white.emissive?.setRGB(0,0,0);
+    return white;
    });
+   materialSetsByMesh.set(node,{originals,whites,isArray:Array.isArray(node.material)});
    node.material=Array.isArray(node.material)?originals:originals[0];
   });
   if(!frameObject(model))throw new Error('The OBJ contains no visible geometry.');
@@ -107,29 +103,20 @@ window.loadObjData=function(data){
   showStatus('Could not display model: '+(e?.message||e));
  }
 };
-window.focusMaterial=function(name){
+function applyMaterialView(showAll,name){
  if(!model)return;
- focusedMaterialName=name;
+ focusedMaterialName=showAll?null:name;
  model.traverse(node=>{
   if(!node.isMesh)return;
-  const originals=Array.isArray(node.material)?node.material:[node.material];
-  const shown=originals.map(current=>{
-   const original=materialsByName.get(current.name)||current;
-   return current.name===name?original:(whiteMaterialsByName.get(current.name)||original);
-  });
-  node.material=Array.isArray(node.material)?shown:shown[0];
+  const set=materialSetsByMesh.get(node);
+  if(!set)return;
+  const shown=showAll?set.originals:set.originals.map((mat,i)=>!mat?mat:(mat.name===name?mat:set.whites[i]));
+  node.material=set.isArray?shown:shown[0];
  });
-};
-window.viewAllMaterials=function(){
- if(!model)return;
- focusedMaterialName=null;
- model.traverse(node=>{
-  if(!node.isMesh)return;
-  const current=Array.isArray(node.material)?node.material:[node.material];
-  const originals=current.map(mat=>materialsByName.get(mat.name)||mat);
-  node.material=Array.isArray(node.material)?originals:originals[0];
- });
-};
+}
+window.setMaterialView=function(showAll,name){applyMaterialView(!!showAll,name||null);};
+window.focusMaterial=function(name){applyMaterialView(false,name);};
+window.viewAllMaterials=function(){applyMaterialView(true,null);};
 window.updateMaterial=function(data){
  if(!model)return;
  const mat=materialsByName.get(data.name);

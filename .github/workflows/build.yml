@@ -1,4 +1,4 @@
-name: Build Live MTL Editor v0.2.2
+name: Build Live MTL Editor v0.2.3
 
 on:
   push:
@@ -24,7 +24,7 @@ jobs:
       - name: Upload single EXE
         uses: actions/upload-artifact@v4
         with:
-          name: LiveMtlEditor-v0.2.2-win-x64-single-exe
-          path: artifacts/LiveMtlEditor/LiveMtlEditor-v0.2.2.exe
+          name: LiveMtlEditor-v0.2.3-win-x64-single-exe
+          path: artifacts/LiveMtlEditor/LiveMtlEditor-v0.2.3.exe
           if-no-files-found: error
           compression-level: 9

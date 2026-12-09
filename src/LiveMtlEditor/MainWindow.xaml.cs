@@ -69,22 +69,19 @@ public partial class MainWindow : Window
         UpdateSliderLabels();
         _loadingProperties = false;
         _ = SendPreviewMaterial(material);
-        if (Preview.CoreWebView2 is not null && ShowAllMaterialsToggle.IsChecked != true)
-        {
-            var nameJson = JsonSerializer.Serialize(material.Name);
-            _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.focusMaterial({nameJson});");
-        }
+        ApplyMaterialView();
     }
 
-    private void ShowAllMaterials_Checked(object sender, RoutedEventArgs e)
-    {
-        _ = Preview.CoreWebView2?.ExecuteScriptAsync("window.viewAllMaterials();");
-    }
+    private void ShowAllMaterials_Checked(object sender, RoutedEventArgs e) => ApplyMaterialView();
 
-    private void ShowAllMaterials_Unchecked(object sender, RoutedEventArgs e)
+    private void ShowAllMaterials_Unchecked(object sender, RoutedEventArgs e) => ApplyMaterialView();
+
+    private void ApplyMaterialView()
     {
-        if (_vm.SelectedMaterial is { } selected)
-            _ = Preview.CoreWebView2?.ExecuteScriptAsync($"window.focusMaterial({JsonSerializer.Serialize(selected.Name)});");
+        if (Preview.CoreWebView2 is null) return;
+        var showAll = ShowAllMaterialsToggle.IsChecked == true;
+        var selectedName = JsonSerializer.Serialize(_vm.SelectedMaterial?.Name);
+        _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.setMaterialView({showAll.ToString().ToLowerInvariant()},{selectedName});");
     }
 
     private void ChooseKdColor_Click(object sender, RoutedEventArgs e)
@@ -222,7 +219,9 @@ public partial class MainWindow : Window
                 textureBaseUrl,
                 fileName = System.IO.Path.GetFileName(path)
             });
-            _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.loadObjData({payload});");
+            var showAll = ShowAllMaterialsToggle.IsChecked == true;
+            var selectedName = JsonSerializer.Serialize(_vm.SelectedMaterial?.Name);
+            _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.loadObjData({payload});window.setMaterialView({showAll.ToString().ToLowerInvariant()},{selectedName});");
         }
         catch (Exception ex)
         {
