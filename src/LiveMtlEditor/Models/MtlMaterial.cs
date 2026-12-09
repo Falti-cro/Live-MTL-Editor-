@@ -1,12 +1,26 @@
 using System.Globalization;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Windows.Media;
 
 namespace LiveMtlEditor.Models;
 
-public sealed class MtlMaterial
+public sealed class MtlMaterial : INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private double[] _kd = [0.8, 0.8, 0.8];
+    private void OnPropertyChanged([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
     public string Name { get; set; } = "Material";
     public double[] Ka { get; set; } = [0.2, 0.2, 0.2];
-    public double[] Kd { get; set; } = [0.8, 0.8, 0.8];
+    public double[] Kd
+    {
+        get => _kd;
+        set { _kd = value; OnPropertyChanged(); OnPropertyChanged(nameof(KdBrush)); }
+    }
+    public Brush KdBrush => new SolidColorBrush(Color.FromRgb(
+        (byte)Math.Round(Math.Clamp(Kd[0], 0, 1) * 255),
+        (byte)Math.Round(Math.Clamp(Kd[1], 0, 1) * 255),
+        (byte)Math.Round(Math.Clamp(Kd[2], 0, 1) * 255)));
     public double[] Ks { get; set; } = [0.04, 0.04, 0.04];
     public double[] Ke { get; set; } = [0, 0, 0];
     public double Ns { get; set; } = 32;

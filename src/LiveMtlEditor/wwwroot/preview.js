@@ -28,6 +28,8 @@ let model=null;
 let materialsByName=new Map();
 let whiteMaterialsByName=new Map();
 let focusedMaterialName=null;
+let requestedShowAll=false;
+let requestedMaterialName=null;
 let materialSetsByMesh=new WeakMap();
 let loadSerial=0;
 const resize=()=>{const w=canvas.clientWidth,h=canvas.clientHeight;camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();renderer.setSize(w,h,false);};
@@ -97,6 +99,7 @@ window.loadObjData=function(data){
    node.material=Array.isArray(node.material)?originals:originals[0];
   });
   if(!frameObject(model))throw new Error('The OBJ contains no visible geometry.');
+  applyMaterialView(requestedShowAll,requestedMaterialName);
   showStatus(hasMtl?'Model and MTL loaded · Drag to orbit · Scroll to zoom':'Model loaded (no MTL found) · Drag to orbit · Scroll to zoom');
  }catch(e){
   console.error(e);
@@ -104,13 +107,16 @@ window.loadObjData=function(data){
  }
 };
 function applyMaterialView(showAll,name){
+ requestedShowAll=!!showAll;
+ requestedMaterialName=name||null;
+ focusedMaterialName=requestedShowAll?null:requestedMaterialName;
  if(!model)return;
- focusedMaterialName=showAll?null:name;
  model.traverse(node=>{
   if(!node.isMesh)return;
   const set=materialSetsByMesh.get(node);
   if(!set)return;
-  const shown=showAll?set.originals:set.originals.map((mat,i)=>!mat?mat:(mat.name===name?mat:set.whites[i]));
+  const selectedKey=String(name??'').trim().toLocaleLowerCase();
+  const shown=showAll?set.originals:set.originals.map((mat,i)=>!mat?mat:(String(mat.name??'').trim().toLocaleLowerCase()===selectedKey?mat:set.whites[i]));
   node.material=set.isArray?shown:shown[0];
  });
 }

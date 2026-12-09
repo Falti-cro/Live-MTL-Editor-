@@ -221,7 +221,7 @@ public partial class MainWindow : Window
             });
             var showAll = ShowAllMaterialsToggle.IsChecked == true;
             var selectedName = JsonSerializer.Serialize(_vm.SelectedMaterial?.Name);
-            _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.loadObjData({payload});window.setMaterialView({showAll.ToString().ToLowerInvariant()},{selectedName});");
+            _ = Preview.CoreWebView2.ExecuteScriptAsync($"window.setMaterialView({showAll.ToString().ToLowerInvariant()},{selectedName});window.loadObjData({payload});");
         }
         catch (Exception ex)
         {
